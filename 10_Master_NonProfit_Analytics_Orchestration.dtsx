@@ -1,0 +1,601 @@
+<?xml version="1.0"?>
+<DTS:Executable xmlns:DTS="www.microsoft.com/SqlServer/Dts"
+  DTS:refId="Package"
+  DTS:CreationDate="1/30/2026 12:00:00 PM"
+  DTS:CreationName="Microsoft.Package"
+  DTS:CreatorComputerName="NONPROFITSERVER"
+  DTS:CreatorName="NonProfitAnalytics\ETLUser"
+  DTS:DTSID="{A1B2C3D4-E5F6-7890-ABCD-EF1234567890}"
+  DTS:ExecutableType="Microsoft.Package"
+  DTS:LastModifiedProductVersion="15.0.2000.5"
+  DTS:LocaleID="1033"
+  DTS:ObjectName="10_Master_NonProfit_Analytics_Orchestration"
+  DTS:PackageType="5"
+  DTS:VersionBuild="1"
+  DTS:VersionGUID="{B2C3D4E5-F6G7-8901-BCDE-F23456789012}">
+  <DTS:Property
+    DTS:Name="PackageFormatVersion">8</DTS:Property>
+  <DTS:ConnectionManagers>
+    <DTS:ConnectionManager
+      DTS:refId="Package.ConnectionManagers[NonProfitDB_Connection]"
+      DTS:CreationName="OLEDB"
+      DTS:DTSID="{C3D4E5F6-G7H8-9012-CDEF-345678901234}"
+      DTS:ObjectName="NonProfitDB_Connection">
+      <DTS:ObjectData>
+        <DTS:ConnectionManager
+          DTS:ConnectionString="Data Source=localhost;Initial Catalog=NonProfitAnalyticsDB;Provider=SQLNCLI11.1;Integrated Security=SSPI;Auto Translate=False;" />
+      </DTS:ObjectData>
+    </DTS:ConnectionManager>
+    <DTS:ConnectionManager
+      DTS:refId="Package.ConnectionManagers[SMTP_Connection]"
+      DTS:CreationName="SMTP"
+      DTS:DTSID="{D4E5F6G7-H8I9-0123-DEFG-456789012345}"
+      DTS:ObjectName="SMTP_Connection">
+      <DTS:ObjectData>
+        <DTS:ConnectionManager
+          DTS:ConnectionString="SmtpServer=smtp.nonprofit.org;UseWindowsAuthentication=False;EnableSsl=True;" />
+      </DTS:ObjectData>
+    </DTS:ConnectionManager>
+  </DTS:ConnectionManagers>
+  <DTS:Variables>
+    <DTS:Variable
+      DTS:CreationName=""
+      DTS:DTSID="{E5F6G7H8-I9J0-1234-EFGH-567890123456}"
+      DTS:IncludeInDebugDump="6789"
+      DTS:Namespace="User"
+      DTS:ObjectName="ProcessStartTime">
+      <DTS:VariableValue
+        DTS:DataType="7">1/30/2026 12:00:00 PM</DTS:VariableValue>
+    </DTS:Variable>
+    <DTS:Variable
+      DTS:CreationName=""
+      DTS:DTSID="{F6G7H8I9-J0K1-2345-FGHI-678901234567}"
+      DTS:IncludeInDebugDump="2345"
+      DTS:Namespace="User"
+      DTS:ObjectName="TotalRecordsProcessed">
+      <DTS:VariableValue
+        DTS:DataType="3">0</DTS:VariableValue>
+    </DTS:Variable>
+    <DTS:Variable
+      DTS:CreationName=""
+      DTS:DTSID="{G7H8I9J0-K1L2-3456-GHIJ-789012345678}"
+      DTS:IncludeInDebugDump="6789"
+      DTS:Namespace="User"
+      DTS:ObjectName="ProcessStatus">
+      <DTS:VariableValue
+        DTS:DataType="8">Running</DTS:VariableValue>
+    </DTS:Variable>
+    <DTS:Variable
+      DTS:CreationName=""
+      DTS:DTSID="{H8I9J0K1-L2M3-4567-HIJK-890123456789}"
+      DTS:IncludeInDebugDump="6789"
+      DTS:Namespace="User"
+      DTS:ObjectName="ErrorMessage">
+      <DTS:VariableValue
+        DTS:DataType="8"></DTS:VariableValue>
+    </DTS:Variable>
+  </DTS:Variables>
+  <DTS:Executables>
+    <DTS:Executable
+      DTS:refId="Package\Initialize Process"
+      DTS:CreationName="Microsoft.ExecuteSQLTask"
+      DTS:Description="Initialize the NonProfit Analytics ETL process and log start"
+      DTS:DTSID="{I9J0K1L2-M3N4-5678-IJKL-901234567890}"
+      DTS:ExecutableType="Microsoft.ExecuteSQLTask"
+      DTS:LocaleID="-1"
+      DTS:ObjectName="Initialize Process"
+      DTS:TaskContact="Execute SQL Task; Microsoft Corporation; SQL Server 2019; © 2019 Microsoft Corporation; All Rights Reserved;http://www.microsoft.com/sql/support/default.asp;1"
+      DTS:ThreadHint="0">
+      <DTS:Variables />
+      <DTS:ObjectData>
+        <SQLTask:SqlTaskData
+          SQLTask:Connection="{C3D4E5F6-G7H8-9012-CDEF-345678901234}"
+          SQLTask:SqlStatementSource="
+-- Log the start of the master orchestration process
+INSERT INTO logging.ETLProcessLog (ProcessName, StartTime, Status)
+VALUES ('Master_NonProfit_Analytics_Orchestration', GETDATE(), 'Running');
+
+-- Clear any previous staging data older than 7 days
+DELETE FROM staging.DonorData WHERE LoadDate < DATEADD(day, -7, GETDATE());
+DELETE FROM staging.DonationData WHERE LoadDate < DATEADD(day, -7, GETDATE());
+
+-- Initialize process variables
+SELECT 
+    GETDATE() as ProcessStartTime,
+    'Initialized' as ProcessStatus;
+"
+          SQLTask:TimeOut="60"
+          SQLTask:CodePage="1252"
+          SQLTask:ResultType="ResultSetType_SingleRow" xmlns:SQLTask="www.microsoft.com/sqlserver/dts/tasks/sqltask">
+          <SQLTask:ResultBinding
+            SQLTask:ResultName="ProcessStartTime"
+            SQLTask:DtsVariableName="User::ProcessStartTime" />
+          <SQLTask:ResultBinding
+            SQLTask:ResultName="ProcessStatus"
+            SQLTask:DtsVariableName="User::ProcessStatus" />
+        </SQLTask:SqlTaskData>
+      </DTS:ObjectData>
+    </DTS:Executable>
+    <DTS:Executable
+      DTS:refId="Package\Data Extraction Phase"
+      DTS:CreationName="Microsoft.ExecutePackageTask"
+      DTS:Description="Execute all data extraction packages in parallel"
+      DTS:DTSID="{J0K1L2M3-N4O5-6789-JKLM-012345678901}"
+      DTS:ExecutableType="Microsoft.ExecutePackageTask"
+      DTS:LocaleID="-1"
+      DTS:ObjectName="Data Extraction Phase"
+      DTS:TaskContact="Execute Package Task; Microsoft Corporation; SQL Server 2019; © 2019 Microsoft Corporation; All Rights Reserved;http://www.microsoft.com/sql/support/default.asp;1"
+      DTS:ThreadHint="0">
+      <DTS:Variables />
+      <DTS:ObjectData>
+        <ExecutePackageTask>
+          <UseProjectReference>True</UseProjectReference>
+          <PackageName>01_Extract_Donor_Data.dtsx</PackageName>
+        </ExecutePackageTask>
+      </DTS:ObjectData>
+    </DTS:Executable>
+    <DTS:Executable
+      DTS:refId="Package\Parallel Extraction Container"
+      DTS:CreationName="STOCK:SEQUENCE"
+      DTS:Description="Execute multiple extraction packages in parallel for optimal performance"
+      DTS:DTSID="{K1L2M3N4-O5P6-7890-KLMN-123456789012}"
+      DTS:ExecutableType="STOCK:SEQUENCE"
+      DTS:LocaleID="-1"
+      DTS:ObjectName="Parallel Extraction Container">
+      <DTS:Variables />
+      <DTS:Executables>
+        <DTS:Executable
+          DTS:refId="Package\Parallel Extraction Container\Extract Program Data"
+          DTS:CreationName="Microsoft.ExecutePackageTask"
+          DTS:Description="Extract program and service data"
+          DTS:DTSID="{L2M3N4O5-P6Q7-8901-LMNO-234567890123}"
+          DTS:ExecutableType="Microsoft.ExecutePackageTask"
+          DTS:LocaleID="-1"
+          DTS:ObjectName="Extract Program Data"
+          DTS:TaskContact="Execute Package Task; Microsoft Corporation; SQL Server 2019; © 2019 Microsoft Corporation; All Rights Reserved;http://www.microsoft.com/sql/support/default.asp;1"
+          DTS:ThreadHint="1">
+          <DTS:Variables />
+          <DTS:ObjectData>
+            <ExecutePackageTask>
+              <UseProjectReference>True</UseProjectReference>
+              <PackageName>02_Extract_Program_Data.dtsx</PackageName>
+            </ExecutePackageTask>
+          </DTS:ObjectData>
+        </DTS:Executable>
+        <DTS:Executable
+          DTS:refId="Package\Parallel Extraction Container\Extract Financial Data"
+          DTS:CreationName="Microsoft.ExecutePackageTask"
+          DTS:Description="Extract financial and accounting data"
+          DTS:DTSID="{M3N4O5P6-Q7R8-9012-MNOP-345678901234}"
+          DTS:ExecutableType="Microsoft.ExecutePackageTask"
+          DTS:LocaleID="-1"
+          DTS:ObjectName="Extract Financial Data"
+          DTS:TaskContact="Execute Package Task; Microsoft Corporation; SQL Server 2019; © 2019 Microsoft Corporation; All Rights Reserved;http://www.microsoft.com/sql/support/default.asp;1"
+          DTS:ThreadHint="2">
+          <DTS:Variables />
+          <DTS:ObjectData>
+            <ExecutePackageTask>
+              <UseProjectReference>True</UseProjectReference>
+              <PackageName>03_Extract_Financial_Data.dtsx</PackageName>
+            </ExecutePackageTask>
+          </DTS:ObjectData>
+        </DTS:Executable>
+        <DTS:Executable
+          DTS:refId="Package\Parallel Extraction Container\Extract Volunteer Data"
+          DTS:CreationName="Microsoft.ExecutePackageTask"
+          DTS:Description="Extract volunteer management data"
+          DTS:DTSID="{N4O5P6Q7-R8S9-0123-NOPQ-456789012345}"
+          DTS:ExecutableType="Microsoft.ExecutePackageTask"
+          DTS:LocaleID="-1"
+          DTS:ObjectName="Extract Volunteer Data"
+          DTS:TaskContact="Execute Package Task; Microsoft Corporation; SQL Server 2019; © 2019 Microsoft Corporation; All Rights Reserved;http://www.microsoft.com/sql/support/default.asp;1"
+          DTS:ThreadHint="3">
+          <DTS:Variables />
+          <DTS:ObjectData>
+            <ExecutePackageTask>
+              <UseProjectReference>True</UseProjectReference>
+              <PackageName>04_Extract_Volunteer_Data.dtsx</PackageName>
+            </ExecutePackageTask>
+          </DTS:ObjectData>
+        </DTS:Executable>
+        <DTS:Executable
+          DTS:refId="Package\Parallel Extraction Container\Extract Grant Data"
+          DTS:CreationName="Microsoft.ExecutePackageTask"
+          DTS:Description="Extract grant and funding data"
+          DTS:DTSID="{O5P6Q7R8-S9T0-1234-OPQR-567890123456}"
+          DTS:ExecutableType="Microsoft.ExecutePackageTask"
+          DTS:LocaleID="-1"
+          DTS:ObjectName="Extract Grant Data"
+          DTS:TaskContact="Execute Package Task; Microsoft Corporation; SQL Server 2019; © 2019 Microsoft Corporation; All Rights Reserved;http://www.microsoft.com/sql/support/default.asp;1"
+          DTS:ThreadHint="4">
+          <DTS:Variables />
+          <DTS:ObjectData>
+            <ExecutePackageTask>
+              <UseProjectReference>True</UseProjectReference>
+              <PackageName>05_Extract_Grant_Data.dtsx</PackageName>
+            </ExecutePackageTask>
+          </DTS:ObjectData>
+        </DTS:Executable>
+      </DTS:Executables>
+      <DTS:ForEachEnumerators />
+      <DTS:PrecedenceConstraints />
+    </DTS:Executable>
+    <DTS:Executable
+      DTS:refId="Package\Data Transformation Phase"
+      DTS:CreationName="STOCK:SEQUENCE"
+      DTS:Description="Execute data transformation and analytics packages"
+      DTS:DTSID="{P6Q7R8S9-T0U1-2345-PQRS-678901234567}"
+      DTS:ExecutableType="STOCK:SEQUENCE"
+      DTS:LocaleID="-1"
+      DTS:ObjectName="Data Transformation Phase">
+      <DTS:Variables />
+      <DTS:Executables>
+        <DTS:Executable
+          DTS:refId="Package\Data Transformation Phase\Transform Donor Analytics"
+          DTS:CreationName="Microsoft.ExecutePackageTask"
+          DTS:Description="Process donor segmentation and analytics"
+          DTS:DTSID="{Q7R8S9T0-U1V2-3456-QRST-789012345678}"
+          DTS:ExecutableType="Microsoft.ExecutePackageTask"
+          DTS:LocaleID="-1"
+          DTS:ObjectName="Transform Donor Analytics"
+          DTS:TaskContact="Execute Package Task; Microsoft Corporation; SQL Server 2019; © 2019 Microsoft Corporation; All Rights Reserved;http://www.microsoft.com/sql/support/default.asp;1"
+          DTS:ThreadHint="0">
+          <DTS:Variables />
+          <DTS:ObjectData>
+            <ExecutePackageTask>
+              <UseProjectReference>True</UseProjectReference>
+              <PackageName>06_Transform_Donor_Analytics.dtsx</PackageName>
+            </ExecutePackageTask>
+          </DTS:ObjectData>
+        </DTS:Executable>
+        <DTS:Executable
+          DTS:refId="Package\Data Transformation Phase\Transform Program Impact"
+          DTS:CreationName="Microsoft.ExecutePackageTask"
+          DTS:Description="Calculate program impact metrics and outcomes"
+          DTS:DTSID="{R8S9T0U1-V2W3-4567-RSTU-890123456789}"
+          DTS:ExecutableType="Microsoft.ExecutePackageTask"
+          DTS:LocaleID="-1"
+          DTS:ObjectName="Transform Program Impact"
+          DTS:TaskContact="Execute Package Task; Microsoft Corporation; SQL Server 2019; © 2019 Microsoft Corporation; All Rights Reserved;http://www.microsoft.com/sql/support/default.asp;1"
+          DTS:ThreadHint="0">
+          <DTS:Variables />
+          <DTS:ObjectData>
+            <ExecutePackageTask>
+              <UseProjectReference>True</UseProjectReference>
+              <PackageName>07_Transform_Program_Impact.dtsx</PackageName>
+            </ExecutePackageTask>
+          </DTS:ObjectData>
+        </DTS:Executable>
+        <DTS:Executable
+          DTS:refId="Package\Data Transformation Phase\Transform Financial Analytics"
+          DTS:CreationName="Microsoft.ExecutePackageTask"
+          DTS:Description="Process financial performance and efficiency metrics"
+          DTS:DTSID="{S9T0U1V2-W3X4-5678-STUV-901234567890}"
+          DTS:ExecutableType="Microsoft.ExecutePackageTask"
+          DTS:LocaleID="-1"
+          DTS:ObjectName="Transform Financial Analytics"
+          DTS:TaskContact="Execute Package Task; Microsoft Corporation; SQL Server 2019; © 2019 Microsoft Corporation; All Rights Reserved;http://www.microsoft.com/sql/support/default.asp;1"
+          DTS:ThreadHint="0">
+          <DTS:Variables />
+          <DTS:ObjectData>
+            <ExecutePackageTask>
+              <UseProjectReference>True</UseProjectReference>
+              <PackageName>08_Transform_Financial_Analytics.dtsx</PackageName>
+            </ExecutePackageTask>
+          </DTS:ObjectData>
+        </DTS:Executable>
+      </DTS:Executables>
+      <DTS:ForEachEnumerators />
+      <DTS:PrecedenceConstraints>
+        <DTS:PrecedenceConstraint
+          DTS:refId="Package\Data Transformation Phase.PrecedenceConstraints[Constraint]"
+          DTS:CreationName=""
+          DTS:DTSID="{T0U1V2W3-X4Y5-6789-TUVW-012345678901}"
+          DTS:From="Package\Data Transformation Phase\Transform Donor Analytics"
+          DTS:LogicalAnd="True"
+          DTS:ObjectName="Constraint" />
+        <DTS:PrecedenceConstraint
+          DTS:refId="Package\Data Transformation Phase.PrecedenceConstraints[Constraint 1]"
+          DTS:CreationName=""
+          DTS:DTSID="{U1V2W3X4-Y5Z6-7890-UVWX-123456789012}"
+          DTS:From="Package\Data Transformation Phase\Transform Program Impact"
+          DTS:LogicalAnd="True"
+          DTS:ObjectName="Constraint 1" />
+      </DTS:PrecedenceConstraints>
+    </DTS:Executable>
+    <DTS:Executable
+      DTS:refId="Package\Data Loading Phase"
+      DTS:CreationName="Microsoft.ExecutePackageTask"
+      DTS:Description="Load processed data into the NonProfit Analytics warehouse"
+      DTS:DTSID="{V2W3X4Y5-Z6A7-8901-VWXY-234567890123}"
+      DTS:ExecutableType="Microsoft.ExecutePackageTask"
+      DTS:LocaleID="-1"
+      DTS:ObjectName="Data Loading Phase"
+      DTS:TaskContact="Execute Package Task; Microsoft Corporation; SQL Server 2019; © 2019 Microsoft Corporation; All Rights Reserved;http://www.microsoft.com/sql/support/default.asp;1"
+      DTS:ThreadHint="0">
+      <DTS:Variables />
+      <DTS:ObjectData>
+        <ExecutePackageTask>
+          <UseProjectReference>True</UseProjectReference>
+          <PackageName>09_Load_NonProfit_Warehouse.dtsx</PackageName>
+        </ExecutePackageTask>
+      </DTS:ObjectData>
+    </DTS:Executable>
+    <DTS:Executable
+      DTS:refId="Package\Generate Analytics Reports"
+      DTS:CreationName="Microsoft.ScriptTask"
+      DTS:Description="Generate comprehensive analytics reports and dashboards"
+      DTS:DTSID="{W3X4Y5Z6-A7B8-9012-WXYZ-345678901234}"
+      DTS:ExecutableType="Microsoft.ScriptTask"
+      DTS:LocaleID="-1"
+      DTS:ObjectName="Generate Analytics Reports"
+      DTS:TaskContact="Script Task; Microsoft Corporation; SQL Server 2019; © 2019 Microsoft Corporation; All Rights Reserved; http://www.microsoft.com/sql/support/default.asp;1"
+      DTS:ThreadHint="0">
+      <DTS:Variables />
+      <DTS:ObjectData>
+        <ScriptProject>
+          <Name>ST_GenerateAnalyticsReports</Name>
+          <VSTAMajorVersion>15</VSTAMajorVersion>
+          <VSTAMinorVersion>0</VSTAMinorVersion>
+          <Language>CSharp</Language>
+          <ProjectId>{X4Y5Z6A7-B8C9-0123-XYZA-456789012345}</ProjectId>
+          <ReadOnlyVariables>User::ProcessStartTime,User::TotalRecordsProcessed</ReadOnlyVariables>
+          <ReadWriteVariables>User::ProcessStatus,User::ErrorMessage</ReadWriteVariables>
+        </ScriptProject>
+      </DTS:ObjectData>
+    </DTS:Executable>
+    <DTS:Executable
+      DTS:refId="Package\Data Quality Validation"
+      DTS:CreationName="Microsoft.ExecuteSQLTask"
+      DTS:Description="Perform comprehensive data quality validation and generate quality reports"
+      DTS:DTSID="{Y5Z6A7B8-C9D0-1234-YZAB-567890123456}"
+      DTS:ExecutableType="Microsoft.ExecuteSQLTask"
+      DTS:LocaleID="-1"
+      DTS:ObjectName="Data Quality Validation"
+      DTS:TaskContact="Execute SQL Task; Microsoft Corporation; SQL Server 2019; © 2019 Microsoft Corporation; All Rights Reserved;http://www.microsoft.com/sql/support/default.asp;1"
+      DTS:ThreadHint="0">
+      <DTS:Variables />
+      <DTS:ObjectData>
+        <SQLTask:SqlTaskData
+          SQLTask:Connection="{C3D4E5F6-G7H8-9012-CDEF-345678901234}"
+          SQLTask:SqlStatementSource="
+-- Comprehensive data quality validation
+EXEC [analytics].[sp_ValidateDataQuality];
+
+-- Generate data quality summary report
+EXEC [analytics].[sp_GenerateDataQualityReport];
+
+-- Update process statistics
+UPDATE logging.ETLProcessLog 
+SET RecordsProcessed = (
+    SELECT SUM(RecordsProcessed) 
+    FROM logging.ETLProcessLog 
+    WHERE ProcessName LIKE '%Extract%' 
+      AND StartTime >= ?
+),
+Status = 'Quality_Validation_Complete'
+WHERE ProcessName = 'Master_NonProfit_Analytics_Orchestration' 
+  AND StartTime >= ?;
+"
+          SQLTask:TimeOut="300"
+          SQLTask:CodePage="1252"
+          SQLTask:ResultType="ResultSetType_None" xmlns:SQLTask="www.microsoft.com/sqlserver/dts/tasks/sqltask" />
+      </DTS:ObjectData>
+    </DTS:Executable>
+    <DTS:Executable
+      DTS:refId="Package\Send Completion Notification"
+      DTS:CreationName="Microsoft.SendMailTask"
+      DTS:Description="Send process completion notification with summary statistics"
+      DTS:DTSID="{Z6A7B8C9-D0E1-2345-ZABC-678901234567}"
+      DTS:ExecutableType="Microsoft.SendMailTask"
+      DTS:LocaleID="-1"
+      DTS:ObjectName="Send Completion Notification"
+      DTS:TaskContact="Send Mail Task; Microsoft Corporation; SQL Server 2019; © 2019 Microsoft Corporation; All Rights Reserved; http://www.microsoft.com/sql/support/default.asp;1"
+      DTS:ThreadHint="0">
+      <DTS:Variables />
+      <DTS:ObjectData>
+        <SendMailTask:SendMailTaskData
+          SendMailTask:SMTPServer="smtp.nonprofit.org"
+          SendMailTask:From="etl-system@nonprofit.org"
+          SendMailTask:To="analytics-team@nonprofit.org;management@nonprofit.org"
+          SendMailTask:Subject="NonProfit Analytics ETL Process Completed Successfully"
+          SendMailTask:MessageSource="The NonProfit Analytics ETL process has completed successfully.
+
+Process Summary:
+- Start Time: " + (DT_WSTR, 30) @[User::ProcessStartTime] + "
+- End Time: " + (DT_WSTR, 30) GETDATE() + "
+- Total Records Processed: " + (DT_WSTR, 10) @[User::TotalRecordsProcessed] + "
+- Status: " + @[User::ProcessStatus] + "
+
+Key Metrics Updated:
+✓ Donor Analytics and Segmentation
+✓ Program Impact Metrics
+✓ Financial Performance Analysis
+✓ Volunteer Engagement Tracking
+✓ Grant Management Analytics
+
+The updated analytics are now available in the NonProfit Analytics Dashboard.
+
+For detailed reports and data quality metrics, please check the logging.ETLProcessLog and logging.DataQualityLog tables.
+
+Best regards,
+NonProfit Analytics ETL System"
+          SendMailTask:Priority="Normal" xmlns:SendMailTask="www.microsoft.com/sqlserver/dts/tasks/sendmailtask" />
+      </DTS:ObjectData>
+    </DTS:Executable>
+    <DTS:Executable
+      DTS:refId="Package\Finalize Process"
+      DTS:CreationName="Microsoft.ExecuteSQLTask"
+      DTS:Description="Finalize the ETL process and update completion status"
+      DTS:DTSID="{A7B8C9D0-E1F2-3456-ABCD-789012345678}"
+      DTS:ExecutableType="Microsoft.ExecuteSQLTask"
+      DTS:LocaleID="-1"
+      DTS:ObjectName="Finalize Process"
+      DTS:TaskContact="Execute SQL Task; Microsoft Corporation; SQL Server 2019; © 2019 Microsoft Corporation; All Rights Reserved;http://www.microsoft.com/sql/support/default.asp;1"
+      DTS:ThreadHint="0">
+      <DTS:Variables />
+      <DTS:ObjectData>
+        <SQLTask:SqlTaskData
+          SQLTask:Connection="{C3D4E5F6-G7H8-9012-CDEF-345678901234}"
+          SQLTask:SqlStatementSource="
+-- Update final process status
+UPDATE logging.ETLProcessLog 
+SET EndTime = GETDATE(),
+    Status = 'Success'
+WHERE ProcessName = 'Master_NonProfit_Analytics_Orchestration' 
+  AND StartTime >= ?;
+
+-- Archive old staging data
+EXEC [staging].[sp_ArchiveProcessedData];
+
+-- Update system statistics
+EXEC [analytics].[sp_UpdateSystemStatistics];
+
+-- Log completion
+INSERT INTO logging.ETLProcessLog (ProcessName, StartTime, EndTime, Status, RecordsProcessed)
+VALUES ('NonProfit_Analytics_Complete', ?, GETDATE(), 'Success', ?);
+"
+          SQLTask:TimeOut="120"
+          SQLTask:CodePage="1252"
+          SQLTask:ResultType="ResultSetType_None" xmlns:SQLTask="www.microsoft.com/sqlserver/dts/tasks/sqltask" />
+      </DTS:ObjectData>
+    </DTS:Executable>
+  </DTS:Executables>
+  <DTS:PrecedenceConstraints>
+    <DTS:PrecedenceConstraint
+      DTS:refId="Package.PrecedenceConstraints[Constraint]"
+      DTS:CreationName=""
+      DTS:DTSID="{B8C9D0E1-F2G3-4567-BCDE-890123456789}"
+      DTS:From="Package\Initialize Process"
+      DTS:LogicalAnd="True"
+      DTS:ObjectName="Constraint" />
+    <DTS:PrecedenceConstraint
+      DTS:refId="Package.PrecedenceConstraints[Constraint 1]"
+      DTS:CreationName=""
+      DTS:DTSID="{C9D0E1F2-G3H4-5678-CDEF-901234567890}"
+      DTS:From="Package\Data Extraction Phase"
+      DTS:LogicalAnd="True"
+      DTS:ObjectName="Constraint 1" />
+    <DTS:PrecedenceConstraint
+      DTS:refId="Package.PrecedenceConstraints[Constraint 2]"
+      DTS:CreationName=""
+      DTS:DTSID="{D0E1F2G3-H4I5-6789-DEFG-012345678901}"
+      DTS:From="Package\Parallel Extraction Container"
+      DTS:LogicalAnd="True"
+      DTS:ObjectName="Constraint 2" />
+    <DTS:PrecedenceConstraint
+      DTS:refId="Package.PrecedenceConstraints[Constraint 3]"
+      DTS:CreationName=""
+      DTS:DTSID="{E1F2G3H4-I5J6-7890-EFGH-123456789012}"
+      DTS:From="Package\Data Transformation Phase"
+      DTS:LogicalAnd="True"
+      DTS:ObjectName="Constraint 3" />
+    <DTS:PrecedenceConstraint
+      DTS:refId="Package.PrecedenceConstraints[Constraint 4]"
+      DTS:CreationName=""
+      DTS:DTSID="{F2G3H4I5-J6K7-8901-FGHI-234567890123}"
+      DTS:From="Package\Data Loading Phase"
+      DTS:LogicalAnd="True"
+      DTS:ObjectName="Constraint 4" />
+    <DTS:PrecedenceConstraint
+      DTS:refId="Package.PrecedenceConstraints[Constraint 5]"
+      DTS:CreationName=""
+      DTS:DTSID="{G3H4I5J6-K7L8-9012-GHIJ-345678901234}"
+      DTS:From="Package\Generate Analytics Reports"
+      DTS:LogicalAnd="True"
+      DTS:ObjectName="Constraint 5" />
+    <DTS:PrecedenceConstraint
+      DTS:refId="Package.PrecedenceConstraints[Constraint 6]"
+      DTS:CreationName=""
+      DTS:DTSID="{H4I5J6K7-L8M9-0123-HIJK-456789012345}"
+      DTS:From="Package\Data Quality Validation"
+      DTS:LogicalAnd="True"
+      DTS:ObjectName="Constraint 6" />
+    <DTS:PrecedenceConstraint
+      DTS:refId="Package.PrecedenceConstraints[Constraint 7]"
+      DTS:CreationName=""
+      DTS:DTSID="{I5J6K7L8-M9N0-1234-IJKL-567890123456}"
+      DTS:From="Package\Send Completion Notification"
+      DTS:LogicalAnd="True"
+      DTS:ObjectName="Constraint 7" />
+  </DTS:PrecedenceConstraints>
+  <DTS:DesignTimeProperties><![CDATA[<?xml version="1.0"?>
+<!--This CDATA section contains the layout information of the package. The section includes information such as (x,y) coordinates, width, and height.-->
+<!--If you manually edit this section and make a mistake, you can delete it. -->
+<!--The package will still be able to load normally but the previous layout information will be lost and the designer will automatically re-arrange the elements on the design surface.-->
+<Objects
+  Version="8">
+  <Object
+    Name="Package\Initialize Process"
+    Expanded="True"
+    Height="42"
+    Layout="Vertical"
+    Left="40"
+    Top="40"
+    Width="140" />
+  <Object
+    Name="Package\Data Extraction Phase"
+    Expanded="True"
+    Height="42"
+    Layout="Vertical"
+    Left="220"
+    Top="40"
+    Width="160" />
+  <Object
+    Name="Package\Parallel Extraction Container"
+    Expanded="True"
+    Height="120"
+    Layout="Vertical"
+    Left="420"
+    Top="40"
+    Width="200" />
+  <Object
+    Name="Package\Data Transformation Phase"
+    Expanded="True"
+    Height="120"
+    Layout="Vertical"
+    Left="40"
+    Top="200"
+    Width="200" />
+  <Object
+    Name="Package\Data Loading Phase"
+    Expanded="True"
+    Height="42"
+    Layout="Vertical"
+    Left="280"
+    Top="200"
+    Width="160" />
+  <Object
+    Name="Package\Generate Analytics Reports"
+    Expanded="True"
+    Height="42"
+    Layout="Vertical"
+    Left="480"
+    Top="200"
+    Width="180" />
+  <Object
+    Name="Package\Data Quality Validation"
+    Expanded="True"
+    Height="42"
+    Layout="Vertical"
+    Left="40"
+    Top="360"
+    Width="180" />
+  <Object
+    Name="Package\Send Completion Notification"
+    Expanded="True"
+    Height="42"
+    Layout="Vertical"
+    Left="260"
+    Top="360"
+    Width="200" />
+  <Object
+    Name="Package\Finalize Process"
+    Expanded="True"
+    Height="42"
+    Layout="Vertical"
+    Left="500"
+    Top="360"
+    Width="140" />
+</Objects>]]></DTS:DesignTimeProperties>
+</DTS:Executable>

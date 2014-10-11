@@ -1,0 +1,372 @@
+<?xml version="1.0" encoding="utf-8"?>
+<NonProfitAnalyticsConfiguration>
+  <ConfigurationInfo>
+    <Version>1.0</Version>
+    <LastModified>2026-01-30T12:00:00</LastModified>
+    <Description>Comprehensive configuration for NonProfit Analytics and Donor Management Platform</Description>
+  </ConfigurationInfo>
+
+  <!-- Donor Management Rules -->
+  <DonorManagement>
+    <SegmentationRules>
+      <DonorSegment name="Major Donor" minAmount="10000" maxAmount="999999" priority="1">
+        <Characteristics>
+          <Characteristic name="LifetimeValue" threshold="10000" />
+          <Characteristic name="AnnualGiving" threshold="5000" />
+          <Characteristic name="Engagement" threshold="0.8" />
+        </Characteristics>
+        <Benefits>
+          <Benefit>Personal relationship manager</Benefit>
+          <Benefit>Exclusive events and updates</Benefit>
+          <Benefit>Custom impact reports</Benefit>
+          <Benefit>Recognition opportunities</Benefit>
+        </Benefits>
+      </DonorSegment>
+      
+      <DonorSegment name="Significant Donor" minAmount="1000" maxAmount="9999.99" priority="2">
+        <Characteristics>
+          <Characteristic name="LifetimeValue" threshold="1000" />
+          <Characteristic name="ConsistentGiving" threshold="0.6" />
+        </Characteristics>
+        <Benefits>
+          <Benefit>Quarterly impact updates</Benefit>
+          <Benefit>Special recognition</Benefit>
+          <Benefit>Priority customer service</Benefit>
+        </Benefits>
+      </DonorSegment>
+      
+      <DonorSegment name="Regular Donor" minAmount="100" maxAmount="999.99" priority="3">
+        <Characteristics>
+          <Characteristic name="LifetimeValue" threshold="100" />
+          <Characteristic name="Frequency" threshold="2" />
+        </Characteristics>
+        <Benefits>
+          <Benefit>Regular newsletters</Benefit>
+          <Benefit>Annual impact report</Benefit>
+          <Benefit>Thank you communications</Benefit>
+        </Benefits>
+      </DonorSegment>
+      
+      <DonorSegment name="New Donor" minAmount="0" maxAmount="99.99" priority="4">
+        <Characteristics>
+          <Characteristic name="FirstTimeGiver" value="true" />
+        </Characteristics>
+        <Benefits>
+          <Benefit>Welcome package</Benefit>
+          <Benefit>Introduction to programs</Benefit>
+          <Benefit>Cultivation communications</Benefit>
+        </Benefits>
+      </DonorSegment>
+    </SegmentationRules>
+
+    <RetentionRules>
+      <RetentionStrategy segment="Major Donor">
+        <ContactFrequency>Monthly</ContactFrequency>
+        <PersonalizedContent>true</PersonalizedContent>
+        <EventInvitations>true</EventInvitations>
+        <ImpactReporting>Quarterly</ImpactReporting>
+      </RetentionStrategy>
+      
+      <RetentionStrategy segment="Significant Donor">
+        <ContactFrequency>Quarterly</ContactFrequency>
+        <PersonalizedContent>true</PersonalizedContent>
+        <EventInvitations>true</EventInvitations>
+        <ImpactReporting>Semi-Annual</ImpactReporting>
+      </RetentionStrategy>
+      
+      <RetentionStrategy segment="Regular Donor">
+        <ContactFrequency>Bi-Annual</ContactFrequency>
+        <PersonalizedContent>false</PersonalizedContent>
+        <EventInvitations>false</EventInvitations>
+        <ImpactReporting>Annual</ImpactReporting>
+      </RetentionStrategy>
+    </RetentionRules>
+
+    <ChurnPrediction>
+      <RiskFactors>
+        <Factor name="DaysSinceLastDonation" weight="0.4">
+          <Threshold level="Low" value="30" />
+          <Threshold level="Medium" value="90" />
+          <Threshold level="High" value="180" />
+          <Threshold level="Critical" value="365" />
+        </Factor>
+        <Factor name="DonationFrequencyDecline" weight="0.3">
+          <Threshold level="Low" value="0.1" />
+          <Threshold level="Medium" value="0.3" />
+          <Threshold level="High" value="0.5" />
+          <Threshold level="Critical" value="0.7" />
+        </Factor>
+        <Factor name="EngagementScore" weight="0.3">
+          <Threshold level="Low" value="0.8" />
+          <Threshold level="Medium" value="0.6" />
+          <Threshold level="High" value="0.4" />
+          <Threshold level="Critical" value="0.2" />
+        </Factor>
+      </RiskFactors>
+      
+      <InterventionStrategies>
+        <Strategy riskLevel="Medium">
+          <Action>Send personalized re-engagement email</Action>
+          <Action>Provide program impact update</Action>
+          <Action>Offer volunteer opportunities</Action>
+        </Strategy>
+        <Strategy riskLevel="High">
+          <Action>Personal phone call from program staff</Action>
+          <Action>Invite to special event</Action>
+          <Action>Request feedback survey</Action>
+        </Strategy>
+        <Strategy riskLevel="Critical">
+          <Action>Executive director personal outreach</Action>
+          <Action>In-person meeting if local</Action>
+          <Action>Customized impact report</Action>
+        </Strategy>
+      </InterventionStrategies>
+    </ChurnPrediction>
+  </DonorManagement>
+
+  <!-- Program Impact Measurement -->
+  <ProgramImpactMeasurement>
+    <ImpactMetrics>
+      <Metric name="CostPerBeneficiary" type="Financial">
+        <Calculation>TotalProgramCost / NumberOfBeneficiaries</Calculation>
+        <Benchmarks>
+          <Benchmark category="Education" excellent="500" good="750" acceptable="1000" />
+          <Benchmark category="Healthcare" excellent="200" good="400" acceptable="600" />
+          <Benchmark category="Housing" excellent="2000" good="3000" acceptable="4000" />
+          <Benchmark category="Food Security" excellent="50" good="100" acceptable="150" />
+        </Benchmarks>
+      </Metric>
+      
+      <Metric name="EfficiencyRatio" type="Operational">
+        <Calculation>(BudgetAdherence + BeneficiaryAchievement) / 2</Calculation>
+        <Benchmarks>
+          <Benchmark category="All" excellent="0.9" good="0.8" acceptable="0.7" />
+        </Benchmarks>
+      </Metric>
+      
+      <Metric name="OutcomeScore" type="Impact">
+        <Calculation>WeightedAverage(QualityMetrics)</Calculation>
+        <Components>
+          <Component name="BeneficiarySatisfaction" weight="0.4" />
+          <Component name="LongTermImpact" weight="0.3" />
+          <Component name="CommunityFeedback" weight="0.3" />
+        </Components>
+      </Metric>
+    </ImpactMetrics>
+
+    <QualityStandards>
+      <Standard category="Education">
+        <Indicator name="GraduationRate" target="0.85" />
+        <Indicator name="SkillImprovement" target="0.75" />
+        <Indicator name="EmploymentPlacement" target="0.70" />
+      </Standard>
+      
+      <Standard category="Healthcare">
+        <Indicator name="HealthOutcomes" target="0.80" />
+        <Indicator name="AccessImprovement" target="0.90" />
+        <Indicator name="PreventiveCare" target="0.75" />
+      </Standard>
+      
+      <Standard category="Housing">
+        <Indicator name="HousingStability" target="0.85" />
+        <Indicator name="AffordabilityRatio" target="0.30" />
+        <Indicator name="CommunityIntegration" target="0.70" />
+      </Standard>
+    </QualityStandards>
+  </ProgramImpactMeasurement>
+
+  <!-- Financial Performance Rules -->
+  <FinancialPerformance>
+    <PerformanceIndicators>
+      <Indicator name="ProgramExpenseRatio" target="0.75" minimum="0.65">
+        <Description>Percentage of expenses directly supporting programs</Description>
+        <Calculation>ProgramExpenses / TotalExpenses</Calculation>
+      </Indicator>
+      
+      <Indicator name="FundraisingEfficiency" target="0.15" maximum="0.25">
+        <Description>Fundraising costs as percentage of total expenses</Description>
+        <Calculation>FundraisingExpenses / TotalExpenses</Calculation>
+      </Indicator>
+      
+      <Indicator name="AdministrativeRatio" target="0.10" maximum="0.15">
+        <Description>Administrative costs as percentage of total expenses</Description>
+        <Calculation>AdministrativeExpenses / TotalExpenses</Calculation>
+      </Indicator>
+      
+      <Indicator name="RevenueGrowth" target="0.05" minimum="0.00">
+        <Description>Year-over-year revenue growth rate</Description>
+        <Calculation>(CurrentYearRevenue - PriorYearRevenue) / PriorYearRevenue</Calculation>
+      </Indicator>
+      
+      <Indicator name="CashReserveRatio" target="6.0" minimum="3.0">
+        <Description>Months of operating expenses in reserve</Description>
+        <Calculation>CashReserves / (MonthlyOperatingExpenses)</Calculation>
+      </Indicator>
+    </PerformanceIndicators>
+
+    <AlertThresholds>
+      <Alert type="CashFlow" severity="Warning" threshold="3.0">
+        <Message>Cash reserves below 3 months of operating expenses</Message>
+        <Actions>
+          <Action>Review fundraising strategy</Action>
+          <Action>Analyze expense reduction opportunities</Action>
+          <Action>Consider emergency fundraising campaign</Action>
+        </Actions>
+      </Alert>
+      
+      <Alert type="FundraisingEfficiency" severity="Critical" threshold="0.30">
+        <Message>Fundraising costs exceed 30% of total expenses</Message>
+        <Actions>
+          <Action>Review fundraising methods and costs</Action>
+          <Action>Evaluate staff productivity</Action>
+          <Action>Consider outsourcing options</Action>
+        </Actions>
+      </Alert>
+    </AlertThresholds>
+  </FinancialPerformance>
+
+  <!-- Volunteer Management -->
+  <VolunteerManagement>
+    <EngagementMetrics>
+      <Metric name="RetentionRate" target="0.75">
+        <Calculation>VolunteersActive12Months / TotalVolunteersRecruited</Calculation>
+      </Metric>
+      
+      <Metric name="AverageHoursPerVolunteer" target="50">
+        <Calculation>TotalVolunteerHours / NumberOfActiveVolunteers</Calculation>
+      </Metric>
+      
+      <Metric name="VolunteerSatisfaction" target="4.0">
+        <Calculation>AverageRatingFromSurveys</Calculation>
+      </Metric>
+    </EngagementMetrics>
+
+    <RecognitionProgram>
+      <Level name="Bronze" hoursRequired="25">
+        <Benefits>
+          <Benefit>Certificate of appreciation</Benefit>
+          <Benefit>Thank you letter</Benefit>
+        </Benefits>
+      </Level>
+      
+      <Level name="Silver" hoursRequired="100">
+        <Benefits>
+          <Benefit>Recognition plaque</Benefit>
+          <Benefit>Volunteer appreciation event invitation</Benefit>
+          <Benefit>Newsletter feature</Benefit>
+        </Benefits>
+      </Level>
+      
+      <Level name="Gold" hoursRequired="250">
+        <Benefits>
+          <Benefit>Annual report recognition</Benefit>
+          <Benefit>Board meeting acknowledgment</Benefit>
+          <Benefit>Special volunteer award</Benefit>
+        </Benefits>
+      </Level>
+    </RecognitionProgram>
+  </VolunteerManagement>
+
+  <!-- Grant Management -->
+  <GrantManagement>
+    <ApplicationTracking>
+      <Stages>
+        <Stage name="Research" duration="30" />
+        <Stage name="Preparation" duration="45" />
+        <Stage name="Submission" duration="7" />
+        <Stage name="Review" duration="90" />
+        <Stage name="Award" duration="30" />
+      </Stages>
+      
+      <SuccessFactors>
+        <Factor name="AlignmentWithMission" weight="0.3" />
+        <Factor name="PastRelationship" weight="0.2" />
+        <Factor name="ProposalQuality" weight="0.25" />
+        <Factor name="BudgetAccuracy" weight="0.15" />
+        <Factor name="TimelinessOfSubmission" weight="0.1" />
+      </SuccessFactors>
+    </ApplicationTracking>
+
+    <ComplianceRequirements>
+      <Requirement type="Reporting" frequency="Quarterly">
+        <Documents>
+          <Document>Financial report</Document>
+          <Document>Program progress report</Document>
+          <Document>Beneficiary statistics</Document>
+        </Documents>
+      </Requirement>
+      
+      <Requirement type="Audit" frequency="Annual">
+        <Documents>
+          <Document>Independent financial audit</Document>
+          <Document>Program evaluation report</Document>
+          <Document>Compliance certification</Document>
+        </Documents>
+      </Requirement>
+    </ComplianceRequirements>
+  </GrantManagement>
+
+  <!-- Data Quality Rules -->
+  <DataQuality>
+    <ValidationRules>
+      <Rule entity="Donor" field="Email">
+        <Validation type="Format" pattern="^[^@]+@[^@]+\.[^@]+$" />
+        <Validation type="Required" value="false" />
+      </Rule>
+      
+      <Rule entity="Donor" field="Phone">
+        <Validation type="Format" pattern="^\d{10}$|^\d{3}-\d{3}-\d{4}$" />
+        <Validation type="Required" value="false" />
+      </Rule>
+      
+      <Rule entity="Donation" field="Amount">
+        <Validation type="Range" min="0.01" max="1000000" />
+        <Validation type="Required" value="true" />
+      </Rule>
+      
+      <Rule entity="Program" field="Budget">
+        <Validation type="Range" min="100" max="10000000" />
+        <Validation type="Required" value="true" />
+      </Rule>
+    </ValidationRules>
+
+    <CleansingRules>
+      <Rule field="Name" action="TitleCase" />
+      <Rule field="Email" action="LowerCase" />
+      <Rule field="Phone" action="FormatStandard" />
+      <Rule field="Address" action="StandardizeFormat" />
+    </CleansingRules>
+  </DataQuality>
+
+  <!-- Reporting Configuration -->
+  <Reporting>
+    <StandardReports>
+      <Report name="DonorAnalyticsDashboard" frequency="Daily">
+        <Metrics>
+          <Metric>TotalDonations</Metric>
+          <Metric>NewDonors</Metric>
+          <Metric>DonorRetentionRate</Metric>
+          <Metric>AverageDonationAmount</Metric>
+        </Metrics>
+      </Report>
+      
+      <Report name="ProgramImpactReport" frequency="Monthly">
+        <Metrics>
+          <Metric>BeneficiariesServed</Metric>
+          <Metric>ProgramEfficiency</Metric>
+          <Metric>CostPerBeneficiary</Metric>
+          <Metric>OutcomeScores</Metric>
+        </Metrics>
+      </Report>
+      
+      <Report name="FinancialPerformanceReport" frequency="Monthly">
+        <Metrics>
+          <Metric>RevenueBySource</Metric>
+          <Metric>ExpenseByCategory</Metric>
+          <Metric>ProgramExpenseRatio</Metric>
+          <Metric>CashFlowProjection</Metric>
+        </Metrics>
+      </Report>
+    </StandardReports>
+  </Reporting>
+</NonProfitAnalyticsConfiguration>

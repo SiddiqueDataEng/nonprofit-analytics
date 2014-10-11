@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003" ToolsVersion="4.0">
+  <PropertyGroup>
+    <Configuration Condition=" '$(Configuration)' == '' ">Development</Configuration>
+    <Platform Condition=" '$(Platform)' == '' ">AnyCPU</Platform>
+    <SchemaVersion>2.0</SchemaVersion>
+    <ProjectGuid>{8F2A1B4C-9D3E-4F5A-B6C7-8E9F0A1B2C3D}</ProjectGuid>
+    <OutputType>Library</OutputType>
+    <AppDesignerFolder>Properties</AppDesignerFolder>
+    <RootNamespace>NonProfit_Analytics</RootNamespace>
+    <AssemblyName>NonProfit_Analytics</AssemblyName>
+    <TargetFrameworkVersion>v4.7.2</TargetFrameworkVersion>
+    <FileAlignment>512</FileAlignment>
+    <ProjectTypeGuids>{159641D6-6404-4A2A-AE62-294DE0FE8301};{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}</ProjectTypeGuids>
+    <SccProjectName>SAK</SccProjectName>
+    <SccLocalPath>SAK</SccLocalPath>
+    <SccAuxPath>SAK</SccAuxPath>
+    <SccProvider>SAK</SccProvider>
+    <ProtectionLevel>EncryptSensitiveWithUserKey</ProtectionLevel>
+    <Name>NonProfit_Analytics</Name>
+    <Description>Comprehensive Non-Profit Analytics and Donor Management Platform</Description>
+  </PropertyGroup>
+  <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Development|AnyCPU' ">
+    <DebugSymbols>true</DebugSymbols>
+    <DebugType>full</DebugType>
+    <Optimize>false</Optimize>
+    <OutputPath>bin\Development\</OutputPath>
+    <DefineConstants>DEBUG;TRACE</DefineConstants>
+    <ErrorReport>prompt</ErrorReport>
+    <WarningLevel>4</WarningLevel>
+  </PropertyGroup>
+  <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Production|AnyCPU' ">
+    <DebugType>pdbonly</DebugType>
+    <Optimize>true</Optimize>
+    <OutputPath>bin\Production\</OutputPath>
+    <DefineConstants>TRACE</DefineConstants>
+    <ErrorReport>prompt</ErrorReport>
+    <WarningLevel>4</WarningLevel>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="System" />
+    <Reference Include="System.Data" />
+    <Reference Include="System.Xml" />
+    <Reference Include="Microsoft.SqlServer.ManagedDTS">
+      <HintPath>C:\Program Files\Microsoft SQL Server\150\DTS\Binn\Microsoft.SqlServer.ManagedDTS.dll</HintPath>
+    </Reference>
+    <Reference Include="Microsoft.SqlServer.ScriptTask">
+      <HintPath>C:\Program Files\Microsoft SQL Server\150\DTS\Tasks\Microsoft.SqlServer.ScriptTask.dll</HintPath>
+    </Reference>
+  </ItemGroup>
+  <ItemGroup>
+    <DtsxFile Include="01_Extract_Donor_Data.dtsx">
+      <FlavorType>0</FlavorType>
+    </DtsxFile>
+    <DtsxFile Include="02_Extract_Program_Data.dtsx">
+      <FlavorType>0</FlavorType>
+    </DtsxFile>
+    <DtsxFile Include="03_Extract_Financial_Data.dtsx">
+      <FlavorType>0</FlavorType>
+    </DtsxFile>
+    <DtsxFile Include="04_Extract_Volunteer_Data.dtsx">
+      <FlavorType>0</FlavorType>
+    </DtsxFile>
+    <DtsxFile Include="05_Extract_Grant_Data.dtsx">
+      <FlavorType>0</FlavorType>
+    </DtsxFile>
+    <DtsxFile Include="06_Transform_Donor_Analytics.dtsx">
+      <FlavorType>0</FlavorType>
+    </DtsxFile>
+    <DtsxFile Include="07_Transform_Program_Impact.dtsx">
+      <FlavorType>0</FlavorType>
+    </DtsxFile>
+    <DtsxFile Include="08_Transform_Financial_Analytics.dtsx">
+      <FlavorType>0</FlavorType>
+    </DtsxFile>
+    <DtsxFile Include="09_Load_NonProfit_Warehouse.dtsx">
+      <FlavorType>0</FlavorType>
+    </DtsxFile>
+    <DtsxFile Include="10_Master_NonProfit_Analytics_Orchestration.dtsx">
+      <FlavorType>0</FlavorType>
+    </DtsxFile>
+  </ItemGroup>
+  <ItemGroup>
+    <Folder Include="Config\" />
+    <Folder Include="Scripts\" />
+    <Folder Include="Scripts\C#_Components\" />
+    <Folder Include="Data\" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectParameter Include="Project.params">
+      <Name>Project.params</Name>
+    </ProjectParameter>
+  </ItemGroup>
+  <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
+</Project>

@@ -1,0 +1,480 @@
+<?xml version="1.0"?>
+<DTS:Executable xmlns:DTS="www.microsoft.com/SqlServer/Dts"
+  DTS:refId="Package"
+  DTS:CreationDate="1/30/2026 12:00:00 PM"
+  DTS:CreationName="Microsoft.Package"
+  DTS:CreatorComputerName="NONPROFITSERVER"
+  DTS:CreatorName="NonProfitAnalytics\ETLUser"
+  DTS:DTSID="{A1B2C3D4-E5F6-7890-ABCD-EF1234567890}"
+  DTS:ExecutableType="Microsoft.Package"
+  DTS:LastModifiedProductVersion="15.0.2000.5"
+  DTS:LocaleID="1033"
+  DTS:ObjectName="01_Extract_Donor_Data"
+  DTS:PackageType="5"
+  DTS:VersionBuild="1"
+  DTS:VersionGUID="{B2C3D4E5-F6G7-8901-BCDE-F23456789012}">
+  <DTS:Property
+    DTS:Name="PackageFormatVersion">8</DTS:Property>
+  <DTS:ConnectionManagers>
+    <DTS:ConnectionManager
+      DTS:refId="Package.ConnectionManagers[DonorCRM_Connection]"
+      DTS:CreationName="OLEDB"
+      DTS:DTSID="{C3D4E5F6-G7H8-9012-CDEF-345678901234}"
+      DTS:ObjectName="DonorCRM_Connection">
+      <DTS:ObjectData>
+        <DTS:ConnectionManager
+          DTS:ConnectionString="Data Source=crm-server;Initial Catalog=DonorCRM;Provider=SQLNCLI11.1;Integrated Security=SSPI;Auto Translate=False;" />
+      </DTS:ObjectData>
+    </DTS:ConnectionManager>
+    <DTS:ConnectionManager
+      DTS:refId="Package.ConnectionManagers[NonProfitDB_Connection]"
+      DTS:CreationName="OLEDB"
+      DTS:DTSID="{D4E5F6G7-H8I9-0123-DEFG-456789012345}"
+      DTS:ObjectName="NonProfitDB_Connection">
+      <DTS:ObjectData>
+        <DTS:ConnectionManager
+          DTS:ConnectionString="Data Source=localhost;Initial Catalog=NonProfitAnalyticsDB;Provider=SQLNCLI11.1;Integrated Security=SSPI;Auto Translate=False;" />
+      </DTS:ObjectData>
+    </DTS:ConnectionManager>
+  </DTS:ConnectionManagers>
+  <DTS:Variables>
+    <DTS:Variable
+      DTS:CreationName=""
+      DTS:DTSID="{E5F6G7H8-I9J0-1234-EFGH-567890123456}"
+      DTS:IncludeInDebugDump="6789"
+      DTS:Namespace="User"
+      DTS:ObjectName="ExtractStartTime">
+      <DTS:VariableValue
+        DTS:DataType="7">1/30/2026 12:00:00 PM</DTS:VariableValue>
+    </DTS:Variable>
+    <DTS:Variable
+      DTS:CreationName=""
+      DTS:DTSID="{F6G7H8I9-J0K1-2345-FGHI-678901234567}"
+      DTS:IncludeInDebugDump="2345"
+      DTS:Namespace="User"
+      DTS:ObjectName="RecordsExtracted">
+      <DTS:VariableValue
+        DTS:DataType="3">0</DTS:VariableValue>
+    </DTS:Variable>
+    <DTS:Variable
+      DTS:CreationName=""
+      DTS:DTSID="{G7H8I9J0-K1L2-3456-GHIJ-789012345678}"
+      DTS:IncludeInDebugDump="6789"
+      DTS:Namespace="User"
+      DTS:ObjectName="LastExtractDate">
+      <DTS:VariableValue
+        DTS:DataType="7">1/1/2020 12:00:00 AM</DTS:VariableValue>
+    </DTS:Variable>
+  </DTS:Variables>
+  <DTS:Executables>
+    <DTS:Executable
+      DTS:refId="Package\Log Extract Start"
+      DTS:CreationName="Microsoft.ExecuteSQLTask"
+      DTS:Description="Log the start of donor data extraction process"
+      DTS:DTSID="{H8I9J0K1-L2M3-4567-HIJK-890123456789}"
+      DTS:ExecutableType="Microsoft.ExecuteSQLTask"
+      DTS:LocaleID="-1"
+      DTS:ObjectName="Log Extract Start"
+      DTS:TaskContact="Execute SQL Task; Microsoft Corporation; SQL Server 2019; © 2019 Microsoft Corporation; All Rights Reserved;http://www.microsoft.com/sql/support/default.asp;1"
+      DTS:ThreadHint="0">
+      <DTS:Variables />
+      <DTS:ObjectData>
+        <SQLTask:SqlTaskData
+          SQLTask:Connection="{D4E5F6G7-H8I9-0123-DEFG-456789012345}"
+          SQLTask:SqlStatementSource="INSERT INTO logging.ETLProcessLog (ProcessName, StartTime, Status) VALUES ('Extract_Donor_Data', GETDATE(), 'Running')"
+          SQLTask:TimeOut="30"
+          SQLTask:CodePage="1252"
+          SQLTask:ResultType="ResultSetType_None" xmlns:SQLTask="www.microsoft.com/sqlserver/dts/tasks/sqltask" />
+      </DTS:ObjectData>
+    </DTS:Executable>
+    <DTS:Executable
+      DTS:refId="Package\Get Last Extract Date"
+      DTS:CreationName="Microsoft.ExecuteSQLTask"
+      DTS:Description="Retrieve the last successful extraction date for incremental loading"
+      DTS:DTSID="{I9J0K1L2-M3N4-5678-IJKL-901234567890}"
+      DTS:ExecutableType="Microsoft.ExecuteSQLTask"
+      DTS:LocaleID="-1"
+      DTS:ObjectName="Get Last Extract Date"
+      DTS:TaskContact="Execute SQL Task; Microsoft Corporation; SQL Server 2019; © 2019 Microsoft Corporation; All Rights Reserved;http://www.microsoft.com/sql/support/default.asp;1"
+      DTS:ThreadHint="0">
+      <DTS:Variables />
+      <DTS:ObjectData>
+        <SQLTask:SqlTaskData
+          SQLTask:Connection="{D4E5F6G7-H8I9-0123-DEFG-456789012345}"
+          SQLTask:SqlStatementSource="SELECT ISNULL(MAX(EndTime), '2020-01-01') FROM logging.ETLProcessLog WHERE ProcessName = 'Extract_Donor_Data' AND Status = 'Success'"
+          SQLTask:TimeOut="30"
+          SQLTask:CodePage="1252"
+          SQLTask:ResultType="ResultSetType_SingleRow" xmlns:SQLTask="www.microsoft.com/sqlserver/dts/tasks/sqltask">
+          <SQLTask:ResultBinding
+            SQLTask:ResultName="0"
+            SQLTask:DtsVariableName="User::LastExtractDate" />
+        </SQLTask:SqlTaskData>
+      </DTS:ObjectData>
+    </DTS:Executable>
+    <DTS:Executable
+      DTS:refId="Package\Extract Donor Data"
+      DTS:CreationName="Microsoft.Pipeline"
+      DTS:Description="Extract donor data from CRM system with comprehensive data quality checks"
+      DTS:DTSID="{J0K1L2M3-N4O5-6789-JKLM-012345678901}"
+      DTS:ExecutableType="Microsoft.Pipeline"
+      DTS:LocaleID="-1"
+      DTS:ObjectName="Extract Donor Data"
+      DTS:TaskContact="Performs high-performance data extraction, transformation, and loading operations;Microsoft Corporation; Microsoft SQL Server; (C) Microsoft Corporation; All Rights Reserved;http://www.microsoft.com/sql/support;1">
+      <DTS:Variables />
+      <DTS:ObjectData>
+        <pipeline
+          version="1">
+          <components>
+            <component
+              refId="1"
+              componentClassID="Microsoft.OLEDBSource"
+              contactInfo="OLE DB Source;Microsoft Corporation; Microsoft SQL Server; (C) Microsoft Corporation; All Rights Reserved; http://www.microsoft.com/sql/support;7"
+              description="OLE DB Source"
+              name="Extract Donors from CRM"
+              usesDispositions="true"
+              version="7">
+              <properties>
+                <property
+                  dataType="System.Int32"
+                  description="The number of seconds before a command times out.  A value of 0 indicates an infinite time-out."
+                  name="CommandTimeout">30</property>
+                <property
+                  dataType="System.String"
+                  description="Specifies the name of the database object used to open a rowset."
+                  name="OpenRowset"></property>
+                <property
+                  dataType="System.String"
+                  description="Specifies the variable that contains the name of the database object used to open a rowset."
+                  name="OpenRowsetVariable"></property>
+                <property
+                  dataType="System.String"
+                  description="The SQL command to be executed."
+                  name="SqlCommand">SELECT 
+    d.DonorID as ExternalID,
+    d.FirstName,
+    d.LastName,
+    d.OrganizationName,
+    d.Email,
+    d.Phone,
+    d.Address,
+    d.City,
+    d.State,
+    d.ZipCode,
+    d.Country,
+    dt.TypeName as DonorType,
+    d.PreferredContactMethod,
+    d.CreatedDate,
+    d.ModifiedDate,
+    -- Data quality indicators
+    CASE 
+        WHEN d.Email IS NULL OR d.Email = '' THEN 'Missing Email'
+        WHEN d.Email NOT LIKE '%@%.%' THEN 'Invalid Email Format'
+        ELSE 'Valid'
+    END as EmailQuality,
+    CASE 
+        WHEN d.FirstName IS NULL AND d.OrganizationName IS NULL THEN 'Missing Name'
+        WHEN LEN(LTRIM(RTRIM(ISNULL(d.FirstName, '') + ' ' + ISNULL(d.LastName, '')))) &lt; 3 
+             AND ISNULL(d.OrganizationName, '') = '' THEN 'Incomplete Name'
+        ELSE 'Valid'
+    END as NameQuality,
+    -- Donor segmentation
+    CASE 
+        WHEN dt.TypeName = 'Major Donor' THEN 'High Value'
+        WHEN dt.TypeName = 'Corporate' THEN 'Corporate'
+        WHEN dt.TypeName = 'Foundation' THEN 'Foundation'
+        ELSE 'Standard'
+    END as DonorSegment
+FROM Donors d
+INNER JOIN DonorTypes dt ON d.DonorTypeID = dt.DonorTypeID
+WHERE d.ModifiedDate &gt; ? 
+   OR d.CreatedDate &gt; ?
+ORDER BY d.ModifiedDate DESC</property>
+                <property
+                  dataType="System.String"
+                  description="The variable that contains the SQL command to be executed."
+                  name="SqlCommandVariable"></property>
+                <property
+                  dataType="System.Int32"
+                  description="Specifies the column code page to use when code page information is unavailable from the data source."
+                  name="DefaultCodePage">1252</property>
+              </properties>
+              <connections>
+                <connection
+                  refId="1"
+                  connectionManagerID="Package.ConnectionManagers[DonorCRM_Connection]"
+                  connectionManagerRefId="Package.ConnectionManagers[DonorCRM_Connection]"
+                  description="The OLE DB runtime connection used to access the database."
+                  name="OleDbConnection" />
+              </connections>
+              <outputs>
+                <output
+                  refId="1"
+                  name="OLE DB Source Output">
+                  <outputColumns>
+                    <outputColumn
+                      refId="1"
+                      dataType="wstr"
+                      errorOrTruncationOperation="Conversion"
+                      errorRowDisposition="FailComponent"
+                      externalMetadataColumnId="1"
+                      length="100"
+                      lineageId="1"
+                      name="ExternalID"
+                      truncationRowDisposition="FailComponent" />
+                    <outputColumn
+                      refId="2"
+                      dataType="wstr"
+                      errorOrTruncationOperation="Conversion"
+                      errorRowDisposition="FailComponent"
+                      externalMetadataColumnId="2"
+                      length="100"
+                      lineageId="2"
+                      name="FirstName"
+                      truncationRowDisposition="FailComponent" />
+                    <outputColumn
+                      refId="3"
+                      dataType="wstr"
+                      errorOrTruncationOperation="Conversion"
+                      errorRowDisposition="FailComponent"
+                      externalMetadataColumnId="3"
+                      length="100"
+                      lineageId="3"
+                      name="LastName"
+                      truncationRowDisposition="FailComponent" />
+                    <outputColumn
+                      refId="4"
+                      dataType="wstr"
+                      errorOrTruncationOperation="Conversion"
+                      errorRowDisposition="FailComponent"
+                      externalMetadataColumnId="4"
+                      length="200"
+                      lineageId="4"
+                      name="OrganizationName"
+                      truncationRowDisposition="FailComponent" />
+                    <outputColumn
+                      refId="5"
+                      dataType="wstr"
+                      errorOrTruncationOperation="Conversion"
+                      errorRowDisposition="FailComponent"
+                      externalMetadataColumnId="5"
+                      length="255"
+                      lineageId="5"
+                      name="Email"
+                      truncationRowDisposition="FailComponent" />
+                  </outputColumns>
+                </output>
+              </outputs>
+            </component>
+            <component
+              refId="2"
+              componentClassID="Microsoft.DataQualityServices"
+              contactInfo="Data Quality Services Cleansing;Microsoft Corporation; Microsoft SQL Server; (C) Microsoft Corporation; All Rights Reserved; http://www.microsoft.com/sql/support;1"
+              description="Cleanses data using Data Quality Services knowledge base"
+              name="DQS Donor Cleansing"
+              usesDispositions="true"
+              version="1">
+              <properties>
+                <property
+                  dataType="System.String"
+                  description="Data Quality Services knowledge base for donor data cleansing"
+                  name="KnowledgeBase">DonorDataQuality</property>
+                <property
+                  dataType="System.String"
+                  description="Domain mapping for data cleansing"
+                  name="DomainMapping">Email:Email_Domain,Phone:Phone_Domain,Address:Address_Domain</property>
+              </properties>
+              <inputs>
+                <input
+                  refId="1"
+                  name="DQS Cleansing Input">
+                  <inputColumns>
+                    <inputColumn
+                      refId="1"
+                      lineageId="1"
+                      name="ExternalID"
+                      usageType="readOnly" />
+                    <inputColumn
+                      refId="5"
+                      lineageId="5"
+                      name="Email"
+                      usageType="readWrite" />
+                  </inputColumns>
+                </input>
+              </inputs>
+            </component>
+            <component
+              refId="3"
+              componentClassID="Microsoft.OLEDBDestination"
+              contactInfo="OLE DB Destination;Microsoft Corporation; Microsoft SQL Server; (C) Microsoft Corporation; All Rights Reserved; http://www.microsoft.com/sql/support;4"
+              description="OLE DB Destination"
+              name="Load to Staging"
+              usesDispositions="true"
+              version="4">
+              <properties>
+                <property
+                  dataType="System.Int32"
+                  description="The number of seconds before a command times out. A value of 0 indicates an infinite time-out."
+                  name="CommandTimeout">30</property>
+                <property
+                  dataType="System.String"
+                  description="Specifies the name of the database object used to open a rowset."
+                  name="OpenRowset">[staging].[DonorData]</property>
+                <property
+                  dataType="System.Int32"
+                  description="Specifies the column code page to use when code page information is unavailable from the data source."
+                  name="DefaultCodePage">1252</property>
+                <property
+                  dataType="System.Boolean"
+                  description="Forces the use of the DefaultCodePage property value when describing character data."
+                  name="AlwaysUseDefaultCodePage">false</property>
+                <property
+                  dataType="System.Int32"
+                  description="Specifies the mode used to access the database."
+                  name="AccessMode">3</property>
+                <property
+                  dataType="System.Boolean"
+                  description="Indicates whether the values supplied for identity columns will be copied to the destination. If false, values for identity columns will be auto-generated at the destination. Applies only if fast load is turned on."
+                  name="FastLoadKeepIdentity">false</property>
+                <property
+                  dataType="System.Boolean"
+                  description="Indicates whether the columns containing null will have null inserted in the destination. If false, columns containing null will have their default values inserted at the destination. Applies only if fast load is turned on."
+                  name="FastLoadKeepNulls">true</property>
+                <property
+                  dataType="System.String"
+                  description="Specifies options to be used with fast load.  Applies only if fast load is turned on."
+                  name="FastLoadOptions">TABLOCK,CHECK_CONSTRAINTS</property>
+                <property
+                  dataType="System.Int32"
+                  description="Specifies when commits are issued during data insertion.  A value of 0 specifies that one commit will be issued at the end of data insertion.  Applies only if fast load is turned on."
+                  name="FastLoadMaxInsertCommitSize">2147483647</property>
+              </properties>
+              <connections>
+                <connection
+                  refId="3"
+                  connectionManagerID="Package.ConnectionManagers[NonProfitDB_Connection]"
+                  connectionManagerRefId="Package.ConnectionManagers[NonProfitDB_Connection]"
+                  description="The OLE DB runtime connection used to access the database."
+                  name="OleDbConnection" />
+              </connections>
+            </component>
+          </components>
+          <paths>
+            <path
+              refId="1"
+              endId="2"
+              name="OLE DB Source Output"
+              startId="1" />
+            <path
+              refId="2"
+              endId="3"
+              name="DQS Cleansing Output"
+              startId="2" />
+          </paths>
+        </pipeline>
+      </DTS:ObjectData>
+    </DTS:Executable>
+    <DTS:Executable
+      DTS:refId="Package\Update Extract Statistics"
+      DTS:CreationName="Microsoft.ExecuteSQLTask"
+      DTS:Description="Update extraction statistics and log completion"
+      DTS:DTSID="{K1L2M3N4-O5P6-7890-KLMN-123456789012}"
+      DTS:ExecutableType="Microsoft.ExecuteSQLTask"
+      DTS:LocaleID="-1"
+      DTS:ObjectName="Update Extract Statistics"
+      DTS:TaskContact="Execute SQL Task; Microsoft Corporation; SQL Server 2019; © 2019 Microsoft Corporation; All Rights Reserved;http://www.microsoft.com/sql/support/default.asp;1"
+      DTS:ThreadHint="0">
+      <DTS:Variables />
+      <DTS:ObjectData>
+        <SQLTask:SqlTaskData
+          SQLTask:Connection="{D4E5F6G7-H8I9-0123-DEFG-456789012345}"
+          SQLTask:SqlStatementSource="
+-- Update process log with completion status
+UPDATE logging.ETLProcessLog 
+SET EndTime = GETDATE(),
+    Status = 'Success',
+    RecordsProcessed = (SELECT COUNT(*) FROM staging.DonorData WHERE LoadDate >= ?),
+    RecordsInserted = (SELECT COUNT(*) FROM staging.DonorData WHERE LoadDate >= ? AND ProcessedFlag = 0)
+WHERE ProcessName = 'Extract_Donor_Data' 
+  AND StartTime >= ?;
+
+-- Log data quality metrics
+INSERT INTO logging.DataQualityLog (TableName, QualityRule, RecordsChecked, RecordsFailed, FailureRate, Details)
+SELECT 
+    'staging.DonorData' as TableName,
+    'Email Validation' as QualityRule,
+    COUNT(*) as RecordsChecked,
+    SUM(CASE WHEN Email IS NULL OR Email = '' OR Email NOT LIKE '%@%.%' THEN 1 ELSE 0 END) as RecordsFailed,
+    CAST(SUM(CASE WHEN Email IS NULL OR Email = '' OR Email NOT LIKE '%@%.%' THEN 1 ELSE 0 END) * 100.0 / COUNT(*) AS DECIMAL(5,4)) as FailureRate,
+    'Email quality validation for donor records' as Details
+FROM staging.DonorData 
+WHERE LoadDate >= ?;
+"
+          SQLTask:TimeOut="60"
+          SQLTask:CodePage="1252"
+          SQLTask:ResultType="ResultSetType_None" xmlns:SQLTask="www.microsoft.com/sqlserver/dts/tasks/sqltask" />
+      </DTS:ObjectData>
+    </DTS:Executable>
+  </DTS:Executables>
+  <DTS:PrecedenceConstraints>
+    <DTS:PrecedenceConstraint
+      DTS:refId="Package.PrecedenceConstraints[Constraint]"
+      DTS:CreationName=""
+      DTS:DTSID="{L2M3N4O5-P6Q7-8901-LMNO-234567890123}"
+      DTS:From="Package\Log Extract Start"
+      DTS:LogicalAnd="True"
+      DTS:ObjectName="Constraint" />
+    <DTS:PrecedenceConstraint
+      DTS:refId="Package.PrecedenceConstraints[Constraint 1]"
+      DTS:CreationName=""
+      DTS:DTSID="{M3N4O5P6-Q7R8-9012-MNOP-345678901234}"
+      DTS:From="Package\Get Last Extract Date"
+      DTS:LogicalAnd="True"
+      DTS:ObjectName="Constraint 1" />
+    <DTS:PrecedenceConstraint
+      DTS:refId="Package.PrecedenceConstraints[Constraint 2]"
+      DTS:CreationName=""
+      DTS:DTSID="{N4O5P6Q7-R8S9-0123-NOPQ-456789012345}"
+      DTS:From="Package\Extract Donor Data"
+      DTS:LogicalAnd="True"
+      DTS:ObjectName="Constraint 2" />
+  </DTS:PrecedenceConstraints>
+  <DTS:DesignTimeProperties><![CDATA[<?xml version="1.0"?>
+<!--This CDATA section contains the layout information of the package. The section includes information such as (x,y) coordinates, width, and height.-->
+<!--If you manually edit this section and make a mistake, you can delete it. -->
+<!--The package will still be able to load normally but the previous layout information will be lost and the designer will automatically re-arrange the elements on the design surface.-->
+<Objects
+  Version="8">
+  <Object
+    Name="Package\Log Extract Start"
+    Expanded="True"
+    Height="42"
+    Layout="Vertical"
+    Left="40"
+    Top="40"
+    Width="120" />
+  <Object
+    Name="Package\Get Last Extract Date"
+    Expanded="True"
+    Height="42"
+    Layout="Vertical"
+    Left="200"
+    Top="40"
+    Width="140" />
+  <Object
+    Name="Package\Extract Donor Data"
+    Expanded="True"
+    Height="42"
+    Layout="Vertical"
+    Left="380"
+    Top="40"
+    Width="140" />
+  <Object
+    Name="Package\Update Extract Statistics"
+    Expanded="True"
+    Height="42"
+    Layout="Vertical"
+    Left="560"
+    Top="40"
+    Width="160" />
+</Objects>]]></DTS:DesignTimeProperties>
+</DTS:Executable>
